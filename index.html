@@ -38,7 +38,25 @@
                 <button class="btn btn-operator" data-action="equals">=</button>
             </div>
         </div>
+        <div id="secret-indicator" style="position: absolute; bottom: 5px; right: 5px; font-size: 10px; color: #1c1c1c;"></div>
     </div>
+    
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="modal hidden">
+        <div class="modal-content">
+            <h2>设置 (Settings)</h2>
+            <div class="setting-row">
+                <label>随机输入数的个数:</label>
+                <input type="number" id="settings-count" min="1" max="10" value="2">
+            </div>
+            <div class="setting-row">
+                <label>目标时间预估位数:</label>
+                <strong id="settings-digits">7</strong>
+            </div>
+            <button id="settings-save">保存</button>
+        </div>
+    </div>
+    
     <script src="script.js"></script>
 </body>
 </html>

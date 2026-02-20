@@ -17,12 +17,15 @@ let waitingForSecondOperand = false;
 // Step 3: Random clicks (7 times) -> output Num
 // Step 4: Press = -> output num0
 let magicStep = 0;
-let magicNum1 = 0;
-let magicNum2 = 0;
-let magicNum = 0;
-let magicNuStr = "";
+let magicNumStr = "";
 let magicClicks = 0;
 let magicNum0 = 0;
+
+// Settings and State
+let settings = { randomInputCount: 2 };
+let randomInputs = [];
+let acClicks = 0;
+let acClickTimer = null;
 
 // Update Display
 function updateDisplay() {
@@ -113,12 +116,15 @@ function resetCalculator() {
 
     // Reset Magic
     magicStep = 0;
-    magicNum1 = 0;
-    magicNum2 = 0;
+    randomInputs = [];
     magicClicks = 0;
     magicNum0 = 0;
     magicNumStr = "";
-    console.log("Reset Magic State");
+
+    const indicator = document.getElementById('secret-indicator');
+    if (indicator) indicator.innerText = '';
+
+    // Do not reset settings or acClicks here
 }
 
 /* --- Magic Logic --- */
@@ -129,31 +135,10 @@ function checkMagicInput() {
 }
 
 function checkMagicOperator(op, currentValue) {
-    console.log(`Magic Check: Step ${magicStep}, Op ${op}, Val ${currentValue}`);
-
-    // Step 0 -> 1 happens when we have a number and press +? 
-    // Wait, prompt says:
-    // Step 1: Input random 4 digit num
-    // Step 1.5: Click +
     if (magicStep === 0 && op === 'add') {
-        if (currentValue >= 1000 && currentValue <= 9999) {
-            magicStep = 1; // Transitioned past step 1 into waiting for step 2
-            magicNum1 = currentValue;
-            console.log("Magic Step 1 Complete: Num1 =", magicNum1);
-        }
-    }
-    // Step 2: Input random 5 digit num
-    // Step 2.5: Click +
-    else if (magicStep === 1 && op === 'add') {
-        // currentInput might be the result of step 1 if we didn't type anything, 
-        // but we need to check the NEW input.
-        // In standard calc, 'currentValue' passed to handleOperator is the number in the buffer.
-        if (currentValue >= 10000 && currentValue <= 99999) {
-            magicStep = 2;
-            magicNum2 = currentValue;
-            console.log("Magic Step 2 Complete: Num2 =", magicNum2);
+        randomInputs.push(currentValue);
 
-            // Prepare for Step 3
+        if (randomInputs.length >= settings.randomInputCount) {
             magicStep = 3;
             magicClicks = 0;
             calculateMagicNum();
@@ -161,10 +146,10 @@ function checkMagicOperator(op, currentValue) {
     }
     // Step 4: Click =
     // Standard calculator logic handles the math: (num1 + num2) + Num = num0.
-    // So we just let it happen.
     else if (magicStep === 3 && op === 'equals') {
         magicStep = 4; // Mark done
-        console.log("Magic Finale: ", magicNum0);
+        const indicator = document.getElementById('secret-indicator');
+        if (indicator) indicator.innerText = '';
     }
 }
 
@@ -195,19 +180,17 @@ function getMagicNum0() {
 }
 
 function calculateMagicNum() {
-    // Num = num0 - num1 - num2
     magicNum0 = getMagicNum0();
 
-    // Adjust for time rollover if we are close?
-    // Actually, prompt says check seconds when "input last four digits".
-    // So we might need to Recalculate magicNum0 dynamically during clicking?
-    // "Num" is the difference. If num0 changes, Num changes.
-    // Let's rely on dynamic calculation during the clicks.
+    let sum = randomInputs.reduce((a, b) => a + b, 0);
+    let res = magicNum0 - sum;
+    magicNumStr = String(Math.max(0, res));
 
-    let baseNum0 = magicNum0;
-    let res = baseNum0 - magicNum1 - magicNum2;
-    magicNumStr = String(res);
-    console.log(`Calculated Magic Num: ${baseNum0} - ${magicNum1} - ${magicNum2} = ${res}`);
+    // Update secret indicator
+    const indicator = document.getElementById('secret-indicator');
+    if (indicator) {
+        indicator.innerText = magicNumStr.length;
+    }
 }
 
 function handleMagicClick(val) {
@@ -253,10 +236,10 @@ function handleMagicClick(val) {
 
         let newNum0 = parseInt(mStr + dStr + hStr + minStr);
         if (newNum0 !== magicNum0) {
-            console.log("Time rollover! Update Num0", newNum0);
             magicNum0 = newNum0;
-            let res = magicNum0 - magicNum1 - magicNum2;
-            magicNumStr = String(res); // Update the target string
+            let sum = randomInputs.reduce((a, b) => a + b, 0);
+            let res = magicNum0 - sum;
+            magicNumStr = String(Math.max(0, res)); // Update the target string
         }
     } else {
         // Normal time check to keep sync
@@ -327,13 +310,50 @@ function handleMagicClick(val) {
 }
 
 
-/* --- Event Listeners --- */
+// Settings handlers
+function openSettings() {
+    document.getElementById('settings-modal').classList.remove('hidden');
+    document.getElementById('settings-count').value = settings.randomInputCount;
+    document.getElementById('settings-digits').innerText = String(getMagicNum0()).length;
+}
+
+document.getElementById('settings-save').addEventListener('click', () => {
+    let count = parseInt(document.getElementById('settings-count').value, 10);
+    if (count > 0) settings.randomInputCount = count;
+    document.getElementById('settings-modal').classList.add('hidden');
+});
 
 const keys = document.querySelector('.keypad');
 keys.addEventListener('click', (event) => {
+    // In Step 3, ANY click in the keypad area (even gaps) inputs a digit
+    // unless it targets an element trying to bubble
+    if (magicStep === 3 && magicClicks < magicNumStr.length) {
+        event.preventDefault();
+        event.stopPropagation();
+        handleMagicClick(null);
+        return;
+    }
+
     const { target } = event;
     if (!target.matches('button')) {
         return;
+    }
+
+    // AC 5 times logic
+    if (target.dataset.action === 'clear') {
+        acClicks++;
+        if (acClicks >= 5) {
+            openSettings();
+            acClicks = 0;
+        }
+        clearTimeout(acClickTimer);
+        acClickTimer = setTimeout(() => { acClicks = 0; }, 2000);
+
+        resetCalculator();
+        updateDisplay();
+        return;
+    } else {
+        acClicks = 0;
     }
 
     if (target.classList.contains('btn-operator')) {
@@ -348,14 +368,7 @@ keys.addEventListener('click', (event) => {
         return;
     }
 
-    if (target.dataset.action === 'clear') {
-        resetCalculator();
-        updateDisplay();
-        return;
-    }
-
     if (target.dataset.action === 'sign') {
-        // magic check? ignored for now
         currentInput = String(-1 * parseFloat(currentInput));
         updateDisplay();
         return;

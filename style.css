@@ -118,3 +118,62 @@ body {
         font-size: 1.4rem;
     }
 }
+
+/* Settings Modal */
+.modal {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.85);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+.modal.hidden {
+    display: none;
+}
+.modal-content {
+    background: #1c1c1c;
+    padding: 25px;
+    border-radius: 15px;
+    color: #fff;
+    border: 1px solid #333;
+    width: 80%;
+    max-width: 300px;
+}
+.modal-content h2 {
+    margin-bottom: 20px;
+    text-align: center;
+    color: #ff9f0a;
+}
+.setting-row {
+    margin-bottom: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 14px;
+}
+.setting-row input {
+    width: 50px;
+    background: #333;
+    border: 1px solid #555;
+    color: #fff;
+    padding: 5px;
+    border-radius: 5px;
+    text-align: center;
+    font-size: 14px;
+}
+#settings-save {
+    width: 100%;
+    padding: 10px;
+    background: #ff9f0a;
+    border: none;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+#settings-save:active {
+    filter: brightness(1.2);
+}
